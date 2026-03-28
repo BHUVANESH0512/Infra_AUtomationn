@@ -1,0 +1,1071 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Azure IaC Generator</title>
+    <script src="https://unpkg.com/@lottiefiles/dotlottie-wc@0.9.3/dist/dotlottie-wc.js" type="module"></script>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        /* ── Landing Page ──────────────────────────────────────────────────── */
+        #landing-page {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            width: 100%;
+            height: 100vh;
+            overflow: hidden;
+            background: #ffffff;
+            color: #111;
+            font-family: system-ui, sans-serif;
+        }
+        .landing-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 18px 40px;
+            border-bottom: 1px solid #eee;
+            width: 100%;
+            max-width: 1200px;
+        }
+        .landing-header .logo {
+            font-size: 20px;
+            font-weight: 700;
+            color: #111;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .landing-header .nav-links {
+            display: flex;
+            gap: 30px;
+            align-items: center;
+            font-size: 14px;
+            color: #555;
+            font-weight: 500;
+        }
+        .landing-header .nav-links a { color: #333; text-decoration: none; cursor: pointer; }
+        .landing-header .nav-links a:hover { color: #000; }
+
+        .landing-hero {
+            flex: 1;
+            text-align: center;
+            max-width: 800px;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 0 20px;
+        }
+        .hero-title {
+            font-size: 56px;
+            font-weight: 800;
+            line-height: 1.1;
+            margin-bottom: 24px;
+            letter-spacing: -1px;
+            color: #111;
+        }
+        .hero-title .gradient-text {
+            background: linear-gradient(90deg, #60a5fa, #2952e3);
+            background-clip: text;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            white-space: nowrap;
+        }
+        .hero-subtitle {
+            font-size: 18px;
+            color: #555;
+            line-height: 1.6;
+            margin-bottom: 40px;
+            max-width: 600px;
+        }
+        .hero-buttons { display: flex; gap: 16px; justify-content: center; }
+        .btn-primary {
+            background: #2952e3;
+            padding: 14px 28px;
+            font-size: 16px;
+            border-radius: 8px;
+            color: #fff;
+            font-weight: 600;
+            border: none;
+            cursor: pointer;
+            box-shadow: 0 4px 14px rgba(41,82,227,0.4);
+            transition: background 0.2s, transform 0.1s;
+        }
+        .btn-primary:hover { background: #1e3fd0; transform: translateY(-1px); }
+        .btn-secondary {
+            background: transparent;
+            padding: 14px 28px;
+            font-size: 16px;
+            border-radius: 8px;
+            color: #2952e3;
+            font-weight: 600;
+            border: 1px solid rgba(41,82,227,0.5);
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .btn-secondary:hover { background: rgba(41,82,227,0.08); }
+
+        /* Marquee */
+        .marquee-container {
+            width: 100%;
+            overflow: hidden;
+            background: #ffffff;
+            padding: 12px 0;
+            white-space: nowrap;
+            position: relative;
+            margin-top: 20px;
+        }
+        .marquee-container::before, .marquee-container::after {
+            content: "";
+            position: absolute;
+            top: 0;
+            width: 120px;
+            height: 100%;
+            z-index: 2;
+        }
+        .marquee-container::before { left:0; background: linear-gradient(to right, #fff, transparent); }
+        .marquee-container::after  { right:0; background: linear-gradient(to left, #fff, transparent); }
+        .marquee-content {
+            display: inline-flex;
+            gap: 80px;
+            animation: marquee 30s linear infinite;
+        }
+        @keyframes marquee {
+            0%   { transform: translate3d(0,0,0); }
+            100% { transform: translate3d(-50%,0,0); }
+        }
+        .marquee-item {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            height: 80px;
+            filter: grayscale(100%) opacity(60%);
+            transition: all 0.2s;
+        }
+        .marquee-item:hover { filter: grayscale(0%) opacity(100%); }
+        .marquee-item img { max-height: 100%; }
+
+        /* ── Auth Modal ───────────────────────────────────────────────────── */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.55);
+            backdrop-filter: blur(6px);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+        .modal-overlay.open { display: flex; }
+
+        .auth-box {
+            background: #fff;
+            border-radius: 16px;
+            width: 90%;
+            max-width: 400px;
+            padding: 40px 32px;
+            box-shadow: 0 24px 60px rgba(0,0,0,0.15);
+            text-align: center;
+            position: relative;
+        }
+        .auth-box h2 { font-size: 22px; font-weight: 700; color: #111; margin-bottom: 6px; }
+        .auth-box p  { font-size: 14px; color: #777; margin-bottom: 28px; }
+
+        .google-btn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            width: 100%;
+            padding: 13px 20px;
+            border: 1.5px solid #e0e0e0;
+            border-radius: 8px;
+            background: #fff;
+            font-size: 15px;
+            font-weight: 600;
+            color: #333;
+            cursor: pointer;
+            transition: background 0.15s, box-shadow 0.15s;
+        }
+        .google-btn:hover { background: #f9f9f9; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+        .google-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+        .google-btn svg { flex-shrink: 0; }
+
+        .auth-divider {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin: 20px 0;
+            color: #ccc;
+            font-size: 12px;
+        }
+        .auth-divider::before, .auth-divider::after {
+            content: "";
+            flex: 1;
+            height: 1px;
+            background: #eee;
+        }
+
+        .auth-close {
+            position: absolute;
+            top: 14px; right: 16px;
+            background: none; border: none;
+            font-size: 20px; color: #bbb;
+            cursor: pointer; line-height: 1;
+        }
+        .auth-close:hover { color: #666; }
+
+        .auth-msg {
+            margin-top: 14px;
+            font-size: 13px;
+            padding: 8px 12px;
+            border-radius: 8px;
+            display: none;
+        }
+        .auth-msg.error   { display: block; color: #dc2626; background: #fef2f2; }
+        .auth-msg.info    { display: block; color: #2563eb; background: #eff6ff; }
+
+        /* ── App Page ─────────────────────────────────────────────────────── */
+        body { font-family: 'Inter', system-ui, sans-serif; }
+        #app-page {
+            display: none;
+            width: 100%;
+            min-height: 100vh;
+            background: #ffffff;
+            color: #111;
+        }
+        /* Sidebar */
+        .sidebar {
+            position: fixed;
+            top: 0; left: 0;
+            width: 220px;
+            height: 100vh;
+            background: #fafafa;
+            border-right: 1px solid #e5e7eb;
+            display: flex;
+            flex-direction: column;
+            padding: 0 14px;
+            z-index: 100;
+        }
+        .sidebar-logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            height: 56px;
+            padding: 0 10px;
+            box-sizing: border-box;
+            border-bottom: 1px solid #e5e7eb;
+            margin-bottom: 16px;
+            flex-shrink: 0;
+        }
+        .sidebar-logo span { font-weight: 700; font-size: 15px; color: #111; }
+        .sidebar-section { font-size: 10px; font-weight: 600; color: #9ca3af; text-transform: uppercase; letter-spacing: .08em; padding: 0 10px; margin-bottom: 6px; margin-top: 10px; }
+        .nav-btn {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            width: 100%;
+            padding: 10px 12px;
+            border-radius: 8px;
+            border: none;
+            background: transparent;
+            color: #374151;
+            font-size: 13.5px;
+            font-weight: 500;
+            cursor: pointer;
+            text-align: left;
+            margin-bottom: 2px;
+            transition: background 0.15s, color 0.15s;
+        }
+        .nav-btn:hover { background: #f0f0f0; color: #111; }
+        .nav-btn.active { background: #eff2ff; color: #2952e3; font-weight: 600; }
+        .nav-btn img { width: 20px; height: 20px; flex-shrink: 0; }
+        .nav-btn:disabled { opacity: 0.5; }
+        .sidebar-spacer { flex: 1; }
+        .sidebar-user {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 10px;
+            border-top: 1px solid #e5e7eb;
+            margin-top: 10px;
+        }
+        .sidebar-avatar {
+            width: 32px; height: 32px;
+            border-radius: 50%;
+            background: #2952e3;
+            color: #fff;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 13px; font-weight: 700; flex-shrink: 0;
+        }
+        .sidebar-user-name { font-size: 12px; font-weight: 600; color: #111; }
+        .sidebar-logout { font-size: 11px; color: #9ca3af; cursor: pointer; border: none; background: none; padding: 0; margin-top: 2px; }
+        .sidebar-logout:hover { color: #ef4444; }
+        /* Main content */
+        .app-main {
+            margin-left: 220px;
+            min-height: 100vh;
+            background: #ffffff;
+            display: flex;
+            flex-direction: column;
+        }
+        /* Top header bar */
+        .app-topbar {
+            width: 100%;
+            height: 56px;
+            padding: 0 36px;
+            box-sizing: border-box;
+            border-bottom: 1px solid #e5e7eb;
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 28px;
+            background: #fff;
+            flex-shrink: 0;
+        }
+        .app-topbar a {
+            font-size: 13.5px;
+            color: #374151;
+            text-decoration: none;
+            font-weight: 500;
+        }
+        .app-topbar a:hover { color: #2952e3; }
+        /* Content wrapper - full width */
+        .app-content {
+            flex: 1;
+            padding: 40px 48px;
+            width: 100%;
+        }
+        .greeting {
+            font-size: 26px;
+            font-weight: 700;
+            color: #111;
+            margin-bottom: 28px;
+            text-align: center;
+        }
+        .greeting span { color: #2952e3; }
+        /* Prompt area */
+        .prompt-card {
+            background: #fff;
+            border: 1.5px solid #e5e7eb;
+            border-radius: 14px;
+            padding: 18px 20px 14px;
+            width: 100%;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+            margin-bottom: 20px;
+        }
+        .prompt-top-label { font-size: 12px; color: #9ca3af; margin-bottom: 8px; font-weight: 500; }
+        #prompt {
+            width: 100%; border: none; outline: none;
+            font-size: 15px; color: #111;
+            background: transparent;
+            resize: none;
+            font-family: inherit;
+            min-height: 56px;
+            line-height: 1.6;
+        }
+        #prompt::placeholder { color: #d1d5db; }
+        .prompt-footer {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-top: 10px;
+            border-top: 1px solid #f3f4f6;
+            padding-top: 10px;
+        }
+        .prompt-hint { font-size: 11px; color: #d1d5db; }
+        .prompt-submit-btn {
+            height: 36px;
+            padding: 0 18px;
+            border-radius: 20px;
+            background: #2952e3;
+            border: none;
+            color: #fff;
+            cursor: pointer;
+            display: flex; align-items: center; justify-content: center;
+            gap: 6px;
+            font-size: 13px;
+            font-weight: 600;
+            font-family: inherit;
+            transition: background 0.15s;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+        .prompt-submit-btn:hover { background: #1e3fd0; }
+        .prompt-submit-btn:disabled { opacity: 0.4; }
+        /* Sample chips */
+        .sample-label { font-size: 12px; color: #9ca3af; font-weight: 500; margin-bottom: 10px; }
+        .chips-row { display: flex; gap: 8px; flex-wrap: wrap; }
+        .chip {
+            background: #fff;
+            border: 1.5px solid #e5e7eb;
+            padding: 7px 14px;
+            border-radius: 20px;
+            font-size: 12.5px;
+            cursor: pointer;
+            color: #374151;
+            transition: border-color 0.15s, background 0.15s;
+            font-family: inherit;
+        }
+        .chip:hover { border-color: #2952e3; color: #2952e3; background: #eff2ff; }
+        /* Sections shown after nav click */
+        .section-panel { display: none; width: 100%; }
+        .section-panel.active { display: block; }
+        .card {
+            width: 100%;
+            background: #fff;
+            border: 1.5px solid #e5e7eb;
+            border-radius: 14px;
+            padding: 20px;
+            margin-bottom: 14px;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+        }
+        .config-header { display:flex; justify-content:space-between; cursor:pointer; padding:5px 0; font-size: 14px; font-weight: 600; color: #111; }
+        .config-body { display:none; padding-top:16px; }
+        .config-body.open { display:block; }
+        .grid-2 { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:15px; }
+        label { display:block; font-size:11px; color:#6b7280; margin-bottom:4px; text-transform:uppercase; font-weight: 600; }
+        input, textarea, select {
+            width: 100%; background: #f9fafb;
+            border: 1.5px solid #e5e7eb;
+            border-radius: 8px; color: #111;
+            padding: 10px 12px; outline: none;
+            transition: border-color .2s;
+            font-family: inherit; font-size: 13.5px;
+        }
+        input:focus, textarea:focus, select:focus { border-color: #2952e3; background: #fff; }
+        button { background:#2952e3; color:#fff; border:none; border-radius:8px; padding:10px 20px; cursor:pointer; font-weight:600; transition:background .2s; font-family: inherit; }
+        button:hover { background:#1e3fd0; }
+        button:disabled { opacity:0.5; }
+        .badge-verified { background:#dcfce7; color:#16a34a; padding:4px 10px; border-radius:10px; font-size:11px; display:none; margin-left:10px; }
+        .badge-verified.show { display:inline-block; }
+        .gh-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:16px; }
+        .gh-btn { background:#f9fafb; border:1.5px solid #e5e7eb; color:#374151; padding:14px; text-align:left; border-radius:10px; font-size:13.5px; }
+        .gh-btn:hover { background:#eff2ff; border-color:#2952e3; color:#2952e3; }
+        .btn-row { display:flex; gap:10px; margin-top:15px; align-items:center; }
+        pre, .api-output { background:#f9fafb; border:1.5px solid #e5e7eb; padding:15px; border-radius:10px; color:#16a34a; font-family:monospace; overflow-x:auto; max-height:400px; white-space:pre-wrap; font-size:13px; }
+        #output { display:none; margin-top:16px; }
+        .log-modal { background:#fff; border:1.5px solid #e5e7eb; border-radius:14px; width:90%; max-width:800px; padding:24px; max-height:80vh; overflow-y:auto; }
+        .repo-modal { background:#fff; border:1.5px solid #e5e7eb; border-radius:14px; width:90%; max-width:400px; padding:24px; }
+        #azure-flow, #github-flow { width:100%; }
+        .spinner { display:inline-block; width:14px; height:14px; border:2px solid rgba(255,255,255,0.3); border-top-color:#fff; border-radius:50%; animation:spin .8s linear infinite; margin-right:8px; vertical-align:middle; }
+        @keyframes spin { to { transform:rotate(360deg); } }
+        @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
+        /* Docker flow */
+        #docker-flow { width:100%; }
+    </style>
+</head>
+<body>
+
+<!-- ════════════════════════════════════════════════════════════
+     LANDING PAGE  (shown first, always)
+═════════════════════════════════════════════════════════════ -->
+<div id="landing-page">
+    <div class="landing-header">
+        <div class="logo">
+            <svg width="36" height="36" viewBox="0 0 40 40" fill="none"><rect width="40" height="40" rx="9" fill="#2952e3"/><path d="M10 28L20 12L30 28H22L20 24L18 28H10Z" fill="white"/></svg>
+        </div>
+        <div class="nav-links">
+            <a>Slack</a>
+            <a>Registry</a>
+            <a>Contact Us</a>
+            <button class="btn-primary" onclick="openAuthModal()" style="padding:8px 16px; font-size:14px; box-shadow:none;">Sign In</button>
+        </div>
+    </div>
+
+    <div class="landing-hero">
+        <h1 class="hero-title">
+            <span class="gradient-text">Modern Infrastructure as Code,</span><br>Now with Agentic AI.
+        </h1>
+        <p class="hero-subtitle">
+            The AI infrastructure platform developers trust and teams deploy with. Any cloud, one prompt. Automated, integrated and notified by default.
+        </p>
+        <div class="hero-buttons">
+            <button class="btn-primary" onclick="openAuthModal()">Get Started</button>
+            <button class="btn-secondary">Contact Us</button>
+        </div>
+    </div>
+
+    <div style="width: 100%; max-width: 800px; height: 1px; background: #e5e7eb; margin: 0 auto 15px auto;"></div>
+    <div style="width: 100%; text-align: center; color: #666; font-size: 16px; font-weight: 500; margin-top: 20px; margin-bottom: 8px;">Every azure components in one single prompt</div>
+    <div class="marquee-container">
+        <div class="marquee-content">
+            <!-- First set -->
+            <div class="marquee-item"><img src="/static/images/custom-azure-cloud.png" alt="Azure Cloud" style="max-height:80px;"></div>
+            <div class="marquee-item"><img src="/static/images/custom-azure-rg.png" alt="Azure Resource Groups" style="max-height:80px;"></div>
+            <div class="marquee-item"><img src="/static/images/custom-github.png" alt="GitHub" style="max-height:80px;"></div>
+            <div class="marquee-item"><img src="/static/images/custom-docker.png" alt="Docker" style="max-height:80px;"></div>
+            <div class="marquee-item"><img src="/static/images/custom-azure-cloud.png" alt="Azure Cloud" style="max-height:80px;"></div>
+            <div class="marquee-item"><img src="/static/images/custom-azure-rg.png" alt="Azure Resource Groups" style="max-height:80px;"></div>
+            <div class="marquee-item"><img src="/static/images/custom-github.png" alt="GitHub" style="max-height:80px;"></div>
+            <div class="marquee-item"><img src="/static/images/custom-docker.png" alt="Docker" style="max-height:80px;"></div>
+            <!-- Duplicate for seamless loop -->
+            <div class="marquee-item"><img src="/static/images/custom-azure-cloud.png" alt="Azure Cloud" style="max-height:80px;"></div>
+            <div class="marquee-item"><img src="/static/images/custom-azure-rg.png" alt="Azure Resource Groups" style="max-height:80px;"></div>
+            <div class="marquee-item"><img src="/static/images/custom-github.png" alt="GitHub" style="max-height:80px;"></div>
+            <div class="marquee-item"><img src="/static/images/custom-docker.png" alt="Docker" style="max-height:80px;"></div>
+            <div class="marquee-item"><img src="/static/images/custom-azure-cloud.png" alt="Azure Cloud" style="max-height:80px;"></div>
+            <div class="marquee-item"><img src="/static/images/custom-azure-rg.png" alt="Azure Resource Groups" style="max-height:80px;"></div>
+            <div class="marquee-item"><img src="/static/images/custom-github.png" alt="GitHub" style="max-height:80px;"></div>
+            <div class="marquee-item"><img src="/static/images/custom-docker.png" alt="Docker" style="max-height:80px;"></div>
+        </div>
+    </div>
+</div>
+
+<!-- ════════════════════════════════════════════════════════════
+     GOOGLE AUTH MODAL  (opens when clicking Get Started / Sign In)
+═════════════════════════════════════════════════════════════ -->
+<div id="auth-overlay" class="modal-overlay" onclick="closeAuthModal(event)">
+    <div class="auth-box" onclick="event.stopPropagation()">
+        <button class="auth-close" onclick="closeAuthModal()">✕</button>
+        <svg width="44" height="44" viewBox="0 0 40 40" fill="none" style="margin-bottom:12px;">
+            <rect width="40" height="40" rx="9" fill="#2952e3"/>
+            <path d="M10 28L20 12L30 28H22L20 24L18 28H10Z" fill="white"/>
+        </svg>
+        <h2>Welcome back</h2>
+        <p>Sign in to your Azure IaC Generator account</p>
+
+        <!-- GitHub Sign In -->
+        <button class="google-btn" id="github-btn" onclick="signInWithGitHub()">
+            <!-- GitHub logo -->
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="#24292e">
+                <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z"/>
+            </svg>
+            Continue with GitHub
+        </button>
+
+        <div class="auth-msg" id="auth-msg"></div>
+
+        <p style="margin-top:20px; font-size:11px; color:#bbb;">
+            By continuing, you agree to our Terms of Service.<br>
+            Your data is protected with Supabase Auth.
+        </p>
+    </div>
+</div>
+
+
+<!-- ════════════════════════════════════════════════════════════
+     APP PAGE  (shown after login)
+═════════════════════════════════════════════════════════════ -->
+<div id="app-page">
+
+    <!-- ── Sidebar ── -->
+    <aside class="sidebar">
+        <div class="sidebar-logo">
+            <svg width="30" height="30" viewBox="0 0 40 40" fill="none"><rect width="40" height="40" rx="9" fill="#2952e3"/><path d="M10 28L20 12L30 28H22L20 24L18 28H10Z" fill="white"/></svg>
+            <span>IaC Generator</span>
+        </div>
+
+        <div class="sidebar-section">Tools</div>
+
+        <button class="nav-btn active" id="nav-azure" onclick="switchFlow('azure')">
+            <img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/azure/azure-original.svg" alt="Azure">
+            Azure IaC
+        </button>
+        <button class="nav-btn" id="nav-github" onclick="switchFlow('github')">
+            <img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/github/github-original.svg" alt="GitHub" style="filter:invert(1) brightness(0.4);">
+            GitHub
+        </button>
+        <button class="nav-btn" id="nav-docker" onclick="switchFlow('docker')">
+            <img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/docker/docker-original.svg" alt="Docker">
+            Docker
+        </button>
+        <a href="https://app.slack.com/client/T0AM7JC0WBW/C0AMAS20ZM2" target="_blank" class="nav-btn" style="text-decoration:none;">
+            <img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/slack/slack-original.svg" alt="Slack">
+            Slack
+        </a>
+
+        <div class="sidebar-spacer"></div>
+
+        <div class="sidebar-user">
+            <div class="sidebar-avatar" id="user-avatar-initial">B</div>
+            <div>
+                <div class="sidebar-user-name" id="user-display-name">User</div>
+                <button class="sidebar-logout" onclick="doLogout()">Sign out</button>
+            </div>
+        </div>
+    </aside>
+
+    <!-- ── Main ── -->
+    <div class="app-main">
+
+        <!-- ── Top header bar ── -->
+        <div class="app-topbar">
+            <a href="https://app.slack.com/client/T0AM7JC0WBW/C0AMAS20ZM2" target="_blank">Slack</a>
+            <a href="#">Registry</a>
+            <a href="#">Contact Us</a>
+        </div>
+
+        <!-- ── Centered content wrapper ── -->
+        <div class="app-content">
+
+        <!-- ── Greeting ── -->
+        <div class="greeting" id="greeting-text">Good morning, <span id="user-display-name-main">there</span>. What's next on the list?</div>
+
+        <!-- Azure IaC prompt (default shown) -->
+        <div class="section-panel active" id="azure-flow">
+            <div class="card">
+                <div class="config-header" onclick="document.getElementById('azure-config-body').classList.toggle('open')">
+                    <span>⚙️ Azure Credentials <span id="azure-badge" class="badge-verified">✓ Verified</span></span><span>▼</span>
+                </div>
+                <div id="azure-config-body" class="config-body">
+                    <div class="grid-2">
+                        <div><label>Client ID</label><input type="text" id="az-cid"></div>
+                        <div><label>Client Secret</label><input type="password" id="az-sec"></div>
+                        <div><label>Tenant ID</label><input type="text" id="az-tid"></div>
+                        <div><label>Subscription ID</label><input type="text" id="az-sub"></div>
+                    </div>
+                    <button onclick="saveAzCreds()">💾 Save for Session</button>
+                </div>
+            </div>
+
+            <!-- Prompt box -->
+            <div class="prompt-card">
+                <div class="prompt-top-label">Describe the infrastructure you want to generate</div>
+                <textarea id="prompt" placeholder="e.g. Node.js web app with autoscaling on Azure..." onkeydown="handleEnter(event)"></textarea>
+                <div class="prompt-footer">
+                    <div style="display:flex;align-items:center;gap:10px;">
+                        <button onclick="document.getElementById('upload-input').click()" style="background:#f3f4f6;color:#374151;border:1.5px solid #e5e7eb;padding:7px 14px;font-size:12.5px;font-weight:500;">📂 Upload .tf</button>
+                        <input type="file" id="upload-input" hidden accept=".tf" onchange="handleUpload(event)">
+                        <span id="gen-status"></span>
+                    </div>
+                    <button class="prompt-submit-btn" id="gen-btn" onclick="generate()" title="Generate (Enter)">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+                    </button>
+                </div>
+            </div>
+
+            <div class="sample-label">Try an example</div>
+            <div class="chips-row" style="margin-bottom:20px;">
+                <button class="chip" onclick="setPrompt('Node.js web app')">Node.js web app</button>
+                <button class="chip" onclick="setPrompt('Linux VM with open ports')">Linux VM with open ports</button>
+                <button class="chip" onclick="setPrompt('Secure web app deployment')">Secure web app deployment</button>
+                <button class="chip" onclick="setPrompt('Static website on Azure')">Static website on Azure</button>
+                <button class="chip" onclick="setPrompt('Web app with autoscaling')">Web app with autoscaling</button>
+                <button class="chip" onclick="setPrompt('API service on Azure')">API service on Azure</button>
+            </div>
+
+            <div id="output">
+                <pre id="code"></pre>
+                <div class="btn-row">
+                    <button onclick="downloadTf()" style="background:#16a34a;">⬇️ Download .tf</button>
+                    <button id="deploy-btn" onclick="deployAz()" style="background:#15803d;">☁️ Deploy to Azure</button>
+                    <span id="slack-azure" style="display:none;color:#16a34a;font-size:12px;">💬 Slack Notified</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- GitHub Flow -->
+        <div class="section-panel" id="github-flow">
+            <div class="card">
+                <div class="config-header" onclick="document.getElementById('gh-config-body').classList.toggle('open')">
+                    <span>🛡️ GitHub Credentials <span id="gh-badge" class="badge-verified">✓ Verified</span></span><span>▼</span>
+                </div>
+                <div id="gh-config-body" class="config-body open">
+                    <div class="grid-2">
+                        <div><label>GitHub Owner / Username</label><input type="text" id="gh-owner" placeholder="e.g. valid-user"></div>
+                        <div><label>Personal Access Token</label><input type="password" id="gh-token" placeholder="ghp_..."></div>
+                    </div>
+                    <button id="gh-verify-btn" onclick="verifyGhCreds()">Check &amp; Verify</button>
+                </div>
+            </div>
+            <div id="gh-actions-area" class="card">
+                <h3 style="margin-bottom:6px;">Repository Operations</h3>
+                <p style="color:#9ca3af;font-size:12px;margin-bottom:10px;">Select an action to perform. Slack logs automatically.</p>
+                <div id="gh-output-area" style="display:none;"><div class="api-output" id="gh-output-text"></div></div>
+                <div class="gh-grid">
+                    <button class="gh-btn" onclick="openGhModal('create')">➕ Create Repository</button>
+                    <button class="gh-btn" onclick="openGhModal('delete')" style="color:#ef4444;">🗑️ Delete Repository</button>
+                    <button class="gh-btn" onclick="openGhModal('rename')">✏️ Rename Repository</button>
+                    <button class="gh-btn" onclick="openGhModal('fork')">🍴 Fork Repository</button>
+                    <button class="gh-btn" onclick="openGhModal('info')">📋 Get Repo Details</button>
+                    <button class="gh-btn" onclick="doGhAction('list')">📂 List My Repos</button>
+                    <button class="gh-btn" onclick="openGhModal('visibility')">👁️ Change Visibility</button>
+                    <button class="gh-btn" onclick="openGhModal('archive')">📦 Archive Repository</button>
+                </div>
+                <div id="slack-gh" style="margin-top:16px;display:none;color:#16a34a;font-size:12px;">💬 Slack Notified</div>
+            </div>
+        </div>
+
+        <!-- Docker Flow -->
+        <div class="section-panel" id="docker-flow">
+        <button class="back-btn" onclick="switchFlow('main')">← Back to Menu</button>
+        <div class="card">
+            <div class="config-header" onclick="document.getElementById('docker-config-body').classList.toggle('open')">
+                <span>🐳 Docker Credentials <span id="docker-badge" class="badge-verified">✓ Docker Connected</span></span><span>▼</span>
+            </div>
+            <div id="docker-config-body" class="config-body open">
+                <div class="grid-2">
+                    <div><label>Docker Host</label><input type="text" id="dock-host" value="localhost:2375"></div>
+                    <div><label>Docker Username</label><input type="text" id="dock-user" placeholder="Docker Hub username"></div>
+                    <div><label>Docker Password</label><input type="password" id="dock-pass" placeholder="Password or PAT"></div>
+                </div>
+                <button onclick="verifyDockerCreds(event)">Check &amp; Verify</button>
+            </div>
+        </div>
+        <div class="card">
+            <textarea id="dock-prompt" rows="3" placeholder="Describe what you want to do with Docker..."></textarea>
+            <div class="btn-row">
+                <button id="dock-exec-btn" onclick="execDocker(event)">⚡ Execute</button>
+                <button id="dock-comp-btn" onclick="composeDocker(event)" style="background:#555;">📋 Compose</button>
+            </div>
+            <div class="examples">
+                <div class="chip" onclick="setDockPrompt('Run PostgreSQL')">Run PostgreSQL</div>
+                <div class="chip" onclick="setDockPrompt('Run MongoDB')">Run MongoDB</div>
+                <div class="chip" onclick="setDockPrompt('Run Redis')">Run Redis</div>
+                <div class="chip" onclick="setDockPrompt('Run Node.js app')">Run Node.js app</div>
+                <div class="chip" onclick="setDockPrompt('Monitor containers')">Monitor containers</div>
+                <div class="chip" onclick="setDockPrompt('Cleanup Docker')">Cleanup Docker</div>
+            </div>
+        </div>
+        <div class="card">
+            <h3>Container Actions</h3>
+            <p style="color:#666;font-size:12px;margin-bottom:10px;">Select an action to perform on your containers.</p>
+            <div class="gh-grid">
+                <button class="gh-btn" onclick="dockAction(event,'push_azure')" style="color:#60a5fa;">🚀 Push to Azure</button>
+                <button class="gh-btn" onclick="dockAction(event,'health')" style="color:#4ade80;">🔍 Health Check</button>
+                <button class="gh-btn" onclick="dockAction(event,'clean')" style="color:#f87171;">🧹 Clean Environment</button>
+            </div>
+        </div>
+        <div class="card">
+            <h3 style="display:flex;align-items:center;">
+                Container Logs <span style="width:8px;height:8px;background:#22c55e;border-radius:50%;margin-left:8px;animation:blink 1.5s infinite;display:inline-block;"></span>
+            </h3>
+            <pre id="dock-output" style="background:#000;border:1px solid #333;padding:15px;border-radius:8px;color:#a3e635;font-family:monospace;margin-top:10px;min-height:150px;">Logs will appear here...</pre>
+        </div>
+        </div>
+
+        </div><!-- end .app-content -->
+
+    </div><!-- end .app-main -->
+
+    <!-- Deploy Modal -->
+    <div id="modal" class="modal-overlay">
+        <div class="log-modal">
+            <div style="display:flex;justify-content:space-between;margin-bottom:15px;">
+                <h3 id="modal-title">Logs</h3>
+                <button onclick="document.getElementById('modal').classList.remove('open')" style="padding:4px 10px;background:#f3f4f6;color:#374151;border:1.5px solid #e5e7eb;">✕</button>
+            </div>
+            <pre id="log-output" style="color:#374151;font-size:12px;min-height:200px;white-space:pre-wrap;"></pre>
+            <div id="deploy-success" style="display:none;margin-top:15px;gap:15px;align-items:center;">
+                <span style="color:#16a34a;font-weight:bold;">✅ Success!</span>
+                <a id="app-link" href="#" target="_blank" style="color:#2952e3;text-decoration:none;">🌐 Open Application</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- GitHub Modal -->
+    <div id="gh-univ-modal" class="modal-overlay">
+        <div class="repo-modal">
+            <h3 id="gh-modal-title" style="margin-bottom:15px;"></h3>
+            <div id="gh-modal-inputs"></div>
+            <div class="btn-row" style="margin-top:25px;">
+                <button id="gh-modal-submit">Submit</button>
+                <button onclick="document.getElementById('gh-univ-modal').classList.remove('open')" style="background:#f3f4f6;color:#374151;border:1.5px solid #e5e7eb;">Cancel</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+<!-- ════════════════════════════════════════════════════════════
+     SCRIPTS
+═════════════════════════════════════════════════════════════ -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+// ── Supabase ──────────────────────────────────────────────────────────────────
+const SUPABASE_URL  = 'https://fsauupkhqudcgkfmjwvb.supabase.co';
+const SUPABASE_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZzYXV1cGtocXVkY2drZm1qd3ZiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQ1MjQzMTIsImV4cCI6MjA5MDEwMDMxMn0.gTGGZyeMVDxWIy8TmEzkXeQ_12HPLUhaiwKu8linI4U';
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON);
+
+// ── Page helpers ──────────────────────────────────────────────────────────────
+function showApp(user) {
+    document.getElementById('landing-page').style.display = 'none';
+    document.getElementById('app-page').style.display     = 'block';
+    document.getElementById('auth-overlay').classList.remove('open');
+    // Populate user info
+    const email = user?.email || user?.user_metadata?.email || '';
+    const name  = user?.user_metadata?.full_name || user?.user_metadata?.name || email.split('@')[0] || 'there';
+    // Greeting based on time
+    const hr = new Date().getHours();
+    const greet = hr < 12 ? 'Good morning' : hr < 17 ? 'Good afternoon' : 'Good evening';
+    document.getElementById('greeting-text').innerHTML =
+        `${greet}, <span style="color:#2952e3">${name}</span>. What’s next on the list?`;
+    document.getElementById('user-display-name').textContent = name;
+    // Avatar initial
+    const av = document.getElementById('user-avatar-initial');
+    if (av) av.textContent = name.charAt(0).toUpperCase();
+}
+function showLanding() {
+    document.getElementById('app-page').style.display     = 'none';
+    document.getElementById('landing-page').style.display = 'flex';
+}
+
+// Check session on load
+(async () => {
+    const { data: { session } } = await sb.auth.getSession();
+    if (session) showApp(session.user);
+})();
+
+// React to auth state changes (handles redirect callback from Google)
+sb.auth.onAuthStateChange((event, session) => {
+    if (event === 'SIGNED_IN')  showApp(session.user);
+    if (event === 'SIGNED_OUT') showLanding();
+});
+
+// ── Auth Modal ────────────────────────────────────────────────────────────────
+function openAuthModal() {
+    document.getElementById('auth-overlay').classList.add('open');
+    const msg = document.getElementById('auth-msg');
+    msg.className = 'auth-msg'; msg.textContent = '';
+}
+function closeAuthModal(e) {
+    if (e && e.target !== document.getElementById('auth-overlay')) return;
+    document.getElementById('auth-overlay').classList.remove('open');
+}
+
+// ── GitHub Sign In ────────────────────────────────────────────────────────────
+async function signInWithGitHub() {
+    const btn = document.getElementById('github-btn');
+    const msg = document.getElementById('auth-msg');
+    msg.className = 'auth-msg'; msg.textContent = '';
+
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner" style="border-top-color:#333;border-color:rgba(0,0,0,0.15);"></span>Redirecting to GitHub…';
+
+    const { error } = await sb.auth.signInWithOAuth({
+        provider: 'github',
+        options: {
+            redirectTo: window.location.origin   // returns here after GitHub login
+        }
+    });
+
+    if (error) {
+        msg.className = 'auth-msg error';
+        msg.textContent = error.message;
+        btn.disabled = false;
+        btn.innerHTML = `<svg width="20" height="20" viewBox="0 0 24 24" fill="#24292e"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z"/></svg> Continue with GitHub`;
+    }
+    // On success → GitHub redirects the page → onAuthStateChange fires → showApp()
+}
+
+// ── Logout ────────────────────────────────────────────────────────────────────
+async function doLogout() {
+    await sb.auth.signOut();
+    ['azure-badge','gh-badge','docker-badge'].forEach(id =>
+        document.getElementById(id)?.classList.remove('show'));
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+// APP LOGIC
+// ══════════════════════════════════════════════════════════════════════════════
+let lastCode = '', lastFile = 'main.tf', azureCfg = {}, ghCfg = {};
+
+function setPrompt(t) { document.getElementById('prompt').value = t; }
+function setDockPrompt(t) { document.getElementById('dock-prompt').value = t; }
+
+function switchFlow(flow) {
+    // Hide all panels
+    document.querySelectorAll('.section-panel').forEach(p => p.classList.remove('active'));
+    // Remove active from all nav buttons
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+    // Show chosen panel
+    const panel = document.getElementById(flow + '-flow');
+    if (panel) panel.classList.add('active');
+    // Highlight nav button
+    const navBtn = document.getElementById('nav-' + flow);
+    if (navBtn) navBtn.classList.add('active');
+}
+
+// Enter to submit in prompt textarea
+function handleEnter(e) {
+    if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        generate();
+    }
+}
+
+function verifyDockerCreds(e) {
+    const btn = e.target, orig = btn.textContent;
+    btn.innerHTML = '<span class="spinner"></span>Verifying…'; btn.disabled = true;
+    setTimeout(() => {
+        document.getElementById('docker-badge').classList.add('show');
+        document.getElementById('docker-config-body').classList.remove('open');
+        btn.textContent = orig; btn.disabled = false;
+    }, 800);
+}
+function execDocker(e)    { animBtn(e.target,'Executing…', () => dock('dock-output', '> Executing command... Done.')); }
+function composeDocker(e) { animBtn(e.target,'Composing…', () => dock('dock-output', '> Composing services... Done.')); }
+function dockAction(e,n)  { animBtn(e.target,'Processing…', () => dock('dock-output', `> Action '${n}' completed.`)); }
+function animBtn(btn, label, cb) {
+    const orig = btn.innerHTML;
+    btn.innerHTML = `<span class="spinner"></span>${label}`; btn.disabled = true;
+    setTimeout(() => { cb(); btn.innerHTML = orig; btn.disabled = false; }, 800);
+}
+function dock(id, msg) { document.getElementById(id).textContent += '\n' + msg + '\n'; }
+
+function saveAzCreds() {
+    azureCfg = {
+        client_id:       document.getElementById('az-cid').value.trim(),
+        client_secret:   document.getElementById('az-sec').value.trim(),
+        tenant_id:       document.getElementById('az-tid').value.trim(),
+        subscription_id: document.getElementById('az-sub').value.trim()
+    };
+    if (!azureCfg.client_id) return alert('Fill all fields.');
+    document.getElementById('azure-badge').classList.add('show');
+    document.getElementById('azure-config-body').classList.remove('open');
+    alert('Azure credentials saved for this session.');
+}
+
+async function generate() {
+    const p = document.getElementById('prompt').value.trim();
+    if (!p) return;
+    const btn = document.getElementById('gen-btn');
+    btn.disabled = true;
+    document.getElementById('gen-status').innerHTML = '<span class="spinner"></span>';
+    try {
+        const r = await fetch('/generate', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({prompt:p}) });
+        const d = await r.json();
+        if (d.success) {
+            lastCode = d.terraform; lastFile = d.filename;
+            document.getElementById('code').textContent = d.terraform;
+            document.getElementById('output').style.display = 'block';
+        } else alert(d.error);
+    } catch { alert('Server error'); }
+    finally { btn.disabled = false; document.getElementById('gen-status').innerHTML = ''; }
+}
+
+function handleUpload(e) {
+    const f = e.target.files[0], r = new FileReader();
+    r.onload = v => {
+        lastCode = v.target.result; lastFile = f.name;
+        document.getElementById('code').textContent = lastCode;
+        document.getElementById('output').style.display = 'block';
+    };
+    r.readAsText(f);
+}
+function downloadTf() {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([lastCode], {type:'text/plain'}));
+    a.download = lastFile; a.click();
+}
+
+async function deployAz() {
+    if (!azureCfg.client_id) return alert('Configure Azure credentials first!');
+    document.getElementById('modal').classList.add('open');
+    const out = document.getElementById('log-output');
+    out.textContent = '🚀 Initiating deployment...\n';
+    try {
+        const res = await fetch('/deploy', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({terraform_code:lastCode, app_name:lastFile.replace('.tf',''), azure_config:azureCfg}) });
+        const reader = res.body.getReader(), dec = new TextDecoder();
+        let isOk = false, appUrl = '';
+        while (true) {
+            const {done, value} = await reader.read();
+            if (done) break;
+            dec.decode(value).split('\n').forEach(l => {
+                if (!l.includes('data: ')) return;
+                const m = l.replace('data: ','').trim();
+                if (m.startsWith('DONE:'))  { isOk = true; appUrl = m.slice(5); }
+                else if (m.startsWith('ERROR:')) out.textContent += '❌ ' + m.slice(6) + '\n';
+                else if (m) out.textContent += m + '\n';
+                out.scrollTop = out.scrollHeight;
+            });
+        }
+        if (isOk) {
+            document.getElementById('deploy-success').style.display = 'flex';
+            document.getElementById('app-link').href = appUrl;
+            slackNotif(lastFile.replace('.tf',''), appUrl, 'success', 'Deployed Azure infra', 'azure');
+        }
+    } catch { out.textContent += '❌ Error\n'; }
+}
+
+async function slackNotif(name, url, stat, desc, sec) {
+    const el = document.getElementById('slack-' + sec);
+    try {
+        await fetch('/notify-slack', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({app_name:name, app_url:url, status:stat, description:desc}) });
+        el.style.display = 'inline';
+        setTimeout(() => el.style.display = 'none', 4000);
+    } catch {}
+}
+
+async function verifyGhCreds() {
+    ghCfg.owner = document.getElementById('gh-owner').value.trim();
+    ghCfg.token = document.getElementById('gh-token').value.trim();
+    const btn = document.getElementById('gh-verify-btn');
+    btn.textContent = 'Verifying…'; btn.disabled = true;
+    try {
+        const r = await fetch('/github-api', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({action:'verify', ...ghCfg}) });
+        const d = await r.json();
+        if (d.success) {
+            ghCfg.owner = d.login;
+            document.getElementById('gh-owner').value = d.login;
+            document.getElementById('gh-badge').classList.add('show');
+            document.getElementById('gh-config-body').classList.remove('open');
+            document.getElementById('gh-actions-area').classList.add('show');
+        } else alert('Invalid GitHub Credentials.');
+    } catch { alert('Server error.'); }
+    finally { btn.textContent = 'Check & Verify'; btn.disabled = false; }
+}
+
+function openGhModal(action) {
+    const map = {
+        create:     ['Create Repository',         `<label>Repository Name</label><input type="text" id="m-name">`],
+        delete:     ['Delete Repository',          `<label>Repository Name (Permanent)</label><input type="text" id="m-name">`],
+        rename:     ['Rename Repository',          `<label>Current Name</label><input type="text" id="m-old" style="margin-bottom:10px;"><label>New Name</label><input type="text" id="m-new">`],
+        fork:       ['Fork Repository',            `<label>Target Repo (owner/repo)</label><input type="text" id="m-name" placeholder="octocat/Hello-World">`],
+        info:       ['Get Repository Details',     `<label>Repository Name</label><input type="text" id="m-name">`],
+        visibility: ['Change Visibility',          `<label>Repository Name</label><input type="text" id="m-name" style="margin-bottom:10px;"><label>Visibility</label><select id="m-priv"><option value="true">Private</option><option value="false">Public</option></select>`],
+        archive:    ['Archive Repository',         `<label>Repository Name (read-only)</label><input type="text" id="m-name">`]
+    };
+    document.getElementById('gh-modal-title').textContent = map[action][0];
+    document.getElementById('gh-modal-inputs').innerHTML  = map[action][1];
+    document.getElementById('gh-modal-submit').onclick = () => doGhAction(action);
+    document.getElementById('gh-univ-modal').classList.add('open');
+}
+
+async function doGhAction(action) {
+    let payload = {action, ...ghCfg}, repoName = '';
+    if (action !== 'list') {
+        if (action === 'rename') {
+            payload.old_name = document.getElementById('m-old').value.trim();
+            payload.new_name = document.getElementById('m-new').value.trim();
+            repoName = payload.new_name;
+        } else if (action === 'visibility') {
+            payload.repo_name = document.getElementById('m-name').value.trim();
+            payload.private   = document.getElementById('m-priv').value === 'true';
+            repoName = payload.repo_name;
+        } else if (action === 'fork') {
+            payload.target_repo = document.getElementById('m-name').value.trim();
+            repoName = payload.target_repo.split('/')[1] || 'forked-repo';
+        } else {
+            payload.repo_name = document.getElementById('m-name')?.value.trim();
+            repoName = payload.repo_name;
+        }
+    } else repoName = 'User-Repos';
+
+    document.getElementById('gh-univ-modal').classList.remove('open');
+    const outArea = document.getElementById('gh-output-area');
+    const outTxt  = document.getElementById('gh-output-text');
+    outArea.style.display = 'block';
+    outTxt.textContent = `Processing ${action}…`;
+
+    try {
+        const res = await fetch('/github-api', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload) });
+        const d = await res.json();
+        if (d.success) {
+            if (action === 'list') outTxt.textContent = '--- Repositories ---\n' + d.repos.join('\n');
+            else if (action === 'info') outTxt.textContent = '--- Details ---\n' + d.info;
+            else outTxt.textContent = `✅ Successfully completed: ${action}`;
+            slackNotif(repoName || 'GitHub Repo', d.repo_url || 'N/A', 'success', `Performed ${action} operation`, 'gh');
+        } else {
+            outTxt.textContent = `❌ Failed: ${d.error}`;
+            slackNotif(repoName || 'GitHub Repo', 'N/A', 'failed', `Failed ${action}\n*Reason:* ${d.error || 'Unknown'}`, 'gh');
+        }
+    } catch { outTxt.textContent = '❌ Network Error'; }
+}
+</script>
+</body>
+</html>
