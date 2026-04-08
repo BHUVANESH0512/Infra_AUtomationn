@@ -3,7 +3,14 @@ services:
     name: iac-generator
     runtime: python
     rootDir: backend
-    buildCommand: pip install -r requirements.txt
+    buildCommand: |
+      pip install -r requirements.txt &&
+      apt-get update -y &&
+      apt-get install -y wget unzip &&
+      wget -q https://releases.hashicorp.com/terraform/1.7.5/terraform_1.7.5_linux_amd64.zip &&
+      unzip -o terraform_1.7.5_linux_amd64.zip -d /usr/local/bin &&
+      rm terraform_1.7.5_linux_amd64.zip &&
+      terraform version
     startCommand: gunicorn app:app --bind 0.0.0.0:$PORT --workers 2 --timeout 120
     envVars:
       - key: PYTHON_VERSION

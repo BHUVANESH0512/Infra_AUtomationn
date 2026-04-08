@@ -10,6 +10,7 @@ TYPE_TO_TEMPLATE = {
     "static_site":     "web_app.tf",
     "secure_app":      "web_app.tf",
     "api_service":     "web_app.tf",
+    "resource_group":  "resource_group.tf",
 }
 
 def generate_terraform(intent: dict) -> dict:
@@ -18,7 +19,7 @@ def generate_terraform(intent: dict) -> dict:
     if infra_type == "unknown":
         return {
             "success": False,
-            "error": "Sorry, this deployment type is not supported yet. Try: web app, Linux VM, static site, or API service."
+            "error": "Sorry, this deployment type is not supported yet. Try: web app, Linux VM, static site, API service, or resource group."
         }
 
     template_file = TYPE_TO_TEMPLATE.get(infra_type)

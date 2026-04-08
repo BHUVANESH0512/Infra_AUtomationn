@@ -11,7 +11,7 @@ client = OpenAI(
 )
 
 
-SUPPORTED_TYPES = ["web_app", "web_app_scaling", "linux_vm", "vm_with_lb", "static_site", "secure_app", "api_service"]
+SUPPORTED_TYPES = ["web_app", "web_app_scaling", "linux_vm", "vm_with_lb", "static_site", "secure_app", "api_service", "resource_group"]
 
 SYSTEM_PROMPT = """
 You are a strict Azure infrastructure intent classifier for an IaC generator tool.
@@ -36,6 +36,7 @@ Return RAW JSON only — the very first character must be '{' and the last must 
 - static_site    → static website, HTML/CSS/JS only, no backend, blob storage site
 - secure_app     → HTTPS only, SSL, TLS, firewall rules, restricted access, secure deployment
 - api_service    → dedicated API gateway or microservice endpoint on App Service
+- resource_group → Azure resource group, RG, container for resources, create resource group
 
 == FIELD RULES ==
 - scaling: set true ONLY if user mentions autoscale, scaling, scale out, high traffic, or multiple instances
@@ -51,11 +52,13 @@ User: "Deploy a Node.js web app"          → {"type": "web_app", "scaling": fal
 User: "VM with load balancer"             → {"type": "vm_with_lb", "scaling": false, "secure": false, "runtime": null}
 User: "Secure Python API with autoscale" → {"type": "web_app_scaling", "scaling": true, "secure": true, "runtime": "python"}
 User: "Static HTML website"              → {"type": "static_site", "scaling": false, "secure": false, "runtime": null}
+User: "Create a resource group"          → {"type": "resource_group", "scaling": false, "secure": false, "runtime": null}
+User: "I want a new Azure RG"            → {"type": "resource_group", "scaling": false, "secure": false, "runtime": null}
 """
 
 def classify_intent(user_prompt: str) -> dict:
     response = client.chat.completions.create(
-        model="anthropic/claude-3.5-sonnet",
+        model="anthropic/claude-3.5-haiku",
         max_tokens=200,
         messages=[
             {"role": "system", "content": SYSTEM_PROMPT},

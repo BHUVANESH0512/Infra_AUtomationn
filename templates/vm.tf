@@ -28,6 +28,7 @@ variable "admin_username" {
 
 variable "admin_password" {
   description = "Admin password for the VM (min 12 chars, must include uppercase, lowercase, digit, special char)"
+  default     = "Azure@IaC2024!"
   sensitive   = true
 }
 

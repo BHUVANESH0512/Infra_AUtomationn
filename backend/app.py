@@ -178,39 +178,60 @@ def deploy():
     terraform_code = data.get("terraform_code")
     app_name = data.get("app_name", "web-app")
     azure_config = data.get("azure_config", {})
+    admin_password = azure_config.get("admin_password", "Azure@IaC2024!")
 
     def run_deploy():
         work_dir = tempfile.mkdtemp()
         try:
             with open(os.path.join(work_dir, "main.tf"), "w") as f: f.write(terraform_code)
             env = os.environ.copy()
-            env["ARM_CLIENT_ID"] = azure_config.get("client_id", "")
-            env["ARM_CLIENT_SECRET"] = azure_config.get("client_secret", "")
-            env["ARM_TENANT_ID"] = azure_config.get("tenant_id", "")
+            env["ARM_CLIENT_ID"]       = azure_config.get("client_id", "")
+            env["ARM_CLIENT_SECRET"]   = azure_config.get("client_secret", "")
+            env["ARM_TENANT_ID"]       = azure_config.get("tenant_id", "")
             env["ARM_SUBSCRIPTION_ID"] = azure_config.get("subscription_id", "")
-            env["PATH"] = f"D:\\terraform_bin;{env.get('PATH', '')}"
-            
+            env["TF_VAR_admin_password"] = admin_password  # pass password via env — no prompt
+
             steps = [
-                ("terraform init", ["terraform", "init", "-no-color"]),
-                ("terraform plan", ["terraform", "plan", "-no-color"]),
-                ("terraform apply", ["terraform", "apply", "-auto-approve", "-no-color"])
+                ("terraform init",  ["terraform", "init",  "-no-color", "-input=false"]),
+                ("terraform plan",  ["terraform", "plan",  "-no-color", "-input=false"]),
+                ("terraform apply", ["terraform", "apply", "-no-color", "-input=false", "-auto-approve"])
             ]
             for name, cmd in steps:
-                yield f"data: \\n\\n data: ── {name} ──────────────────\\n\\n"
-                proc = subprocess.Popen(cmd, cwd=work_dir, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1)
-                for line in proc.stdout: yield f"data: {line.rstrip()}\\n\\n"
+                yield f"data: \n\n data: ── {name} ──────────────────\n\n"
+                proc = subprocess.Popen(cmd, cwd=work_dir, env=env,
+                                        stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                        text=True, bufsize=1)
+                for line in proc.stdout:
+                    yield f"data: {line.rstrip()}\n\n"
                 proc.wait()
                 if proc.returncode != 0:
-                    yield f"data: ERROR:{name} failed\\n\\n"
+                    err_msg = f"{name} failed (exit code {proc.returncode})"
+                    yield f"data: ERROR:{err_msg}\n\n"
+                    notify_slack(app_name, "N/A", "failure",
+                                 f"🔴 Deployment FAILED at step: {name}")
                     return
 
             url = f"https://{app_name}.azurewebsites.net"
             github_url = save_to_github(terraform_code, app_name)
-            yield f"data: DONE:{url}\\n\\n"
-        except Exception as e: yield f"data: ERROR:{str(e)}\\n\\n"
-        finally: shutil.rmtree(work_dir, ignore_errors=True)
+            ts = time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime())
+            yield f"data: DONE:{url}\n\n"
+            yield f"data: ✅ Deployment complete! App URL: {url}\n\n"
+            if github_url:
+                yield f"data: 📁 Terraform config saved to GitHub: {github_url}\n\n"
+            # ✅ Notify Slack on success
+            notify_slack(
+                app_name, url, "success",
+                f"✅ Infrastructure deployed successfully at {ts}\n"
+                f"App URL: {url}" + (f"\nGitHub: {github_url}" if github_url else "")
+            )
+        except Exception as e:
+            yield f"data: ERROR:{str(e)}\n\n"
+            notify_slack(app_name, "N/A", "failure", f"🔴 Deployment exception: {str(e)}")
+        finally:
+            shutil.rmtree(work_dir, ignore_errors=True)
 
     return Response(stream_with_context(run_deploy()), mimetype="text/event-stream")
+
 
 # ---------------------------------------------------------------------------
 # Frontend Template
